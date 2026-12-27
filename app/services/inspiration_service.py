@@ -55,6 +55,11 @@ def pinterest_url(query: str) -> str:
     return f"https://www.pinterest.com/search/pins/?q={q}"
 
 
+def google_images_url(query: str) -> str:
+    q = quote_plus(style_query(query) or "outfit ideas")
+    return f"https://www.google.com/search?tbm=isch&q={q}"
+
+
 def _photo(raw: dict) -> dict | None:
     src = (raw.get("src") or {}).get("medium") or (raw.get("src") or {}).get("large")
     if not src:
@@ -88,64 +93,17 @@ async def _fetch_pexels(query: str) -> list[dict]:
 
 
 async def search(db: Session, query: str, commit: bool = True) -> dict:
+    """Build the same outfit search for Pinterest and Google Images.
+
+    No image API is called. Both sites open in the browser with this query.
+    """
     key = style_query(query)
-    pin = pinterest_url(key or "outfit ideas")
-    if not key:
-        return {
-            "query": "",
-            "photos": [],
-            "pinterest_url": pin,
-            "cached": False,
-            "note": "Add a color or garment type to search.",
-        }
-
-    provider = "pexels" if settings.pexels_enabled else None
-    now = datetime.utcnow()
-    ttl = timedelta(hours=max(1, settings.gap_cache_hours))
-    cached = db.scalar(
-        select(InspirationCache).where(InspirationCache.query_key == key)
-    )
-    cached_provider = cached.provider if cached else None
-    fresh = bool(cached and cached.created_at and (now - cached.created_at) < ttl)
-    if fresh and provider and cached_provider == provider:
-        return {
-            "query": key,
-            "photos": (cached.photos or [])[:6],
-            "pinterest_url": pin,
-            "cached": True,
-            "provider": provider,
-            "note": None if cached.photos else "No similar photos for that search. Try Pinterest.",
-        }
-
-    photos: list[dict] = []
-    note = None
-    if provider == "pexels":
-        try:
-            photos = await _fetch_pexels(key)
-            if not photos:
-                note = "No similar photos for that search. Try Pinterest."
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("Pexels search failed: %s", exc)
-            note = "Inspiration search is unavailable right now. Pinterest still works."
-    if provider and photos:
-        if cached:
-            cached.photos = photos
-            cached.provider = provider
-            cached.created_at = now
-        else:
-            db.add(InspirationCache(
-                query_key=key, photos=photos, provider=provider, created_at=now,
-            ))
-        if commit:
-            db.commit()
-        else:
-            db.flush()
-
+    search_text = key or "outfit ideas"
     return {
         "query": key,
-        "photos": photos[:6],
-        "pinterest_url": pin,
+        "photos": [],
+        "pinterest_url": pinterest_url(search_text),
+        "google_images_url": google_images_url(search_text),
         "cached": False,
-        "provider": provider,
-        "note": note,
+        "note": None if key else "Add a color or garment type to search.",
     }

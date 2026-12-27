@@ -40,11 +40,12 @@ STYLIST_SYSTEM = (
     "- If the user asks what to wear, what to pack, or for an outfit from "
     "their closet, call generate_outfits. Do not call style_ideas for that.\n"
     "- If the user asks how to style or wear a piece, for inspiration, similar "
-    "looks, or Pinterest, call style_ideas and do not call generate_outfits. "
-    "Pass item_id when you know which owned piece they mean, otherwise a "
-    "query like 'white hoodie outfit'.\n"
-    "- style_ideas photos are inspiration only. Say they are similar looks, "
-    "not the user's photo and not for sale. Mention the Pinterest link.\n"
+    "looks, Pinterest, or Google Images, call style_ideas and do not call "
+    "generate_outfits. Pass item_id when you know which owned piece they "
+    "mean, otherwise a query like 'white hoodie outfit'.\n"
+    "- style_ideas opens the same search on Pinterest and Google Images. "
+    "Those pictures are inspiration only, not the user's clothes and not "
+    "for sale. Mention both links.\n"
     "- Call remember only when the user states a lasting preference "
     "(for example 'no skinny jeans'). Do not remember one-off questions.\n"
     "- Respect style_memories.\n"
@@ -54,7 +55,7 @@ STYLIST_SYSTEM = (
 # Questions about how a piece is worn, not which owned items to put on today.
 _INSPIRE = re.compile(
     r"\b("
-    r"pinterest|inspiration|inspire|similar looks|style ideas|"
+    r"pinterest|google images|google image|inspiration|inspire|similar looks|style ideas|"
     r"style (?:my|this|the|a|an)\b|"
     r"\bstyle\s+(?!ideas\b)|"
     r"how (?:do|to|should|can|would) (?:i |people |you )?(?:style|wear)|"
@@ -179,9 +180,9 @@ TOOLS = [
         "function": {
             "name": "style_ideas",
             "description": (
-                "Inspiration photos and a Pinterest search for how a garment "
+                "Pinterest and Google Images searches for how a garment "
                 "type is styled. Use this instead of generate_outfits when the "
-                "user wants Pinterest, inspiration, or how to style a piece. "
+                "user wants Pinterest, Google Images, inspiration, or how to style a piece. "
                 "Not the user's photo and not a shop."
             ),
             "parameters": {
@@ -399,8 +400,7 @@ class StylistSession:
             "query": result.get("query"),
             "note": result.get("note"),
             "pinterest_url": result.get("pinterest_url"),
-            "photo_count": len(result.get("photos") or []),
-            "alts": [p.get("alt") for p in (result.get("photos") or [])[:6]],
+            "google_images_url": result.get("google_images_url"),
         }
 
 
@@ -573,7 +573,7 @@ def _item_phrase(item: WardrobeItem | None, query: str = "") -> str:
 
 
 async def _inspiration_reply(session: StylistSession, user_text: str) -> dict:
-    """One Pinterest search for every piece named in the question."""
+    """One outfit search for every piece named, opened on Pinterest and Google Images."""
     items = await session._items()
     phrases = _mentioned_phrases(items, user_text)
     raw = " ".join(phrases).strip() or _query_from_text(user_text)
@@ -583,7 +583,7 @@ async def _inspiration_reply(session: StylistSession, user_text: str) -> dict:
     session.ideas = ideas
     label = ideas["label"]
     return {
-        "content": f'Find styles for your "{label}" on Pinterest.',
+        "content": f'Find styles for your "{label}" on Pinterest and Google Images.',
         "outfits": [],
         "ideas": ideas,
     }

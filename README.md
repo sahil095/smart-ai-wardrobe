@@ -198,7 +198,7 @@ DATABASE_URL=mysql+pymysql://user:password@localhost:3306/wardrobe_ai
 | `IMAGE_BG_COLOR` | Standardized background (hex, no `#`) | `F5F6F8` |
 | `IMAGE_ASPECT` | Standardized aspect ratio | `1:1` |
 | `GAP_CACHE_HOURS` | Reuse a gaps analysis this long | `24` |
-| `PEXELS_API_KEY` | In-app style-inspiration photos (optional, not shown yet) | *(empty → Pinterest link only)* |
+| `PEXELS_API_KEY` | Unused. Style ideas open Pinterest and Google Images | *(empty)* |
 | `SECRET_KEY` | Signs the login cookie | `wardrobe-ai-dev-secret` locally; set a long random value when you share the app |
 
 **Cloudinary (optional, recommended for phones / hosting):** enable

@@ -6,7 +6,7 @@
   <div class="d-flex justify-content-between align-items-start gap-2">
     <div>
       <div class="section-title mb-1"><i class="bi bi-chat-heart"></i> Stylist</div>
-      <p class="muted small mb-0">Ask what to wear, or how to style something you own. Inspiration photos are not your clothes.</p>
+      <p class="muted small mb-0">Ask what to wear, or how to style something you own. Style searches open Pinterest and Google Images.</p>
     </div>
     <button type="button" class="btn btn-sm btn-outline-secondary" title="Clear this conversation. Style memories stay." @click="fresh()" :disabled="busy || !messages.length">New chat</button>
   </div>
@@ -24,7 +24,7 @@
       <div class="chat-log" x-ref="log">
         <template x-if="!messages.length && !busy">
           <div class="chat-empty">
-            <p>Ask for an outfit from your closet, or for Pinterest styles of a piece you own.</p>
+            <p>Ask for an outfit from your closet, or for styles of a piece you own.</p>
             <div class="prompt-row">
               <template x-for="prompt in examples" :key="prompt">
                 <button type="button" class="prompt-chip" @click="ask(prompt)" x-text="prompt"></button>
@@ -56,11 +56,19 @@
               </div>
             </template>
             <template x-if="msg.extras && msg.extras.ideas">
-              <div class="pin-card">
-                <p>Find styles for your “<span x-text="pinLabel(msg)"></span>” on Pinterest.</p>
-                <a class="btn btn-primary w-100" title="Open this search on Pinterest" :href="msg.extras.ideas.pinterest_url" target="_blank" rel="noopener">
-                  Open Pinterest
-                </a>
+              <div class="pin-stack">
+                <div class="pin-card">
+                  <p>Find styles for your “<span x-text="pinLabel(msg)"></span>” on Pinterest.</p>
+                  <a class="btn btn-primary w-100" title="Open this search on Pinterest" :href="msg.extras.ideas.pinterest_url" target="_blank" rel="noopener">
+                    Open Pinterest
+                  </a>
+                </div>
+                <div class="pin-card">
+                  <p>Find styles for your “<span x-text="pinLabel(msg)"></span>” on Google Images.</p>
+                  <a class="btn btn-primary w-100" title="Open this search on Google Images" :href="googleHref(msg)" target="_blank" rel="noopener">
+                    Open Google Images
+                  </a>
+                </div>
               </div>
             </template>
           </div>
@@ -105,6 +113,17 @@ function stylistPage() {
       const ideas = (msg.extras && msg.extras.ideas) || {};
       const raw = ideas.label || ideas.query || "this piece";
       return String(raw).replace(/\s+outfit$/i, "");
+    },
+    googleHref(msg) {
+      const ideas = (msg.extras && msg.extras.ideas) || {};
+      if (ideas.google_images_url) return ideas.google_images_url;
+      let q = this.pinLabel(msg);
+      try {
+        const fromPin = new URL(ideas.pinterest_url || "").searchParams.get("q");
+        if (fromPin) q = fromPin;
+      } catch (e) { /* keep the label */ }
+      if (!/\boutfit\b/i.test(q)) q = `${q} outfit`;
+      return "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(q);
     },
     ask(text) {
       if (this.busy) return;

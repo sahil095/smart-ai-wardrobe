@@ -4,7 +4,7 @@
 {% block content %}
 <div x-data="ideasPage()" x-init="init()">
   <div class="section-title"><i class="bi bi-images"></i> Style ideas</div>
-  <p class="muted small">Similar looks for the kind of piece you own. Not your photo, and nothing to buy.</p>
+  <p class="muted small">The same outfit search opens on Pinterest and Google Images. Nothing to buy.</p>
 
   <template x-if="!hasUser">
     <div class="card-soft empty-state">
@@ -19,11 +19,19 @@
   <template x-if="hasUser && !loading && result">
     <div>
       <p class="small" x-show="result.note && !result.query" x-text="result.note"></p>
-      <div class="pin-card" x-show="result.query">
-        <p>Find styles for your “<span x-text="styleLabel(result)"></span>” on Pinterest.</p>
-        <a class="btn btn-primary w-100" title="Open this search on Pinterest" :href="result.pinterest_url" target="_blank" rel="noopener">
-          Open Pinterest
-        </a>
+      <div class="pin-stack" x-show="result.query">
+        <div class="pin-card">
+          <p>Find styles for your “<span x-text="styleLabel(result)"></span>” on Pinterest.</p>
+          <a class="btn btn-primary w-100" title="Open this search on Pinterest" :href="result.pinterest_url" target="_blank" rel="noopener">
+            Open Pinterest
+          </a>
+        </div>
+        <div class="pin-card">
+          <p>Find styles for your “<span x-text="styleLabel(result)"></span>” on Google Images.</p>
+          <a class="btn btn-primary w-100" title="Open this search on Google Images" :href="result.google_images_url" target="_blank" rel="noopener">
+            Open Google Images
+          </a>
+        </div>
       </div>
     </div>
   </template>
@@ -46,7 +54,7 @@ function ideasPage() {
       const itemId = params.get("item_id");
       const query = params.get("q") || "";
       if (!itemId && !query) {
-        this.result = { query: "", photos: [], pinterest_url: "https://www.pinterest.com/search/pins/?q=outfit+ideas", note: "Pick an item from your wardrobe." };
+        this.result = { query: "", photos: [], pinterest_url: "https://www.pinterest.com/search/pins/?q=outfit+ideas", google_images_url: "https://www.google.com/search?tbm=isch&q=outfit+ideas", note: "Pick an item from your wardrobe." };
         return;
       }
       this.loading = true;

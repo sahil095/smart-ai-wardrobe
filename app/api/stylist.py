@@ -122,7 +122,7 @@ async def style_ideas(
             raise HTTPException(status_code=404, detail="Item not found")
         text = inspiration_service.query_for_item(item)
     result = await inspiration_service.search(db, text)
-    result["caption"] = "Similar looks. Not your photo."
+    result["caption"] = "Same outfit search on Pinterest and Google Images."
     return result
 
 
